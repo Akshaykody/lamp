@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Friendship Lamp — Ultra Premium Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090b; --card:#0f1720; --muted:#9aa3b2; --accent1:#6fd3ff; --accent2:#7ae7ff;
+  --glass: rgba(255,255,255,0.03); --glass-2: rgba(255,255,255,0.02);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:linear-gradient(180deg,#050609 0%, #0b0f14 100%);
+  color:#e6eef6; font-family:Inter,system-ui,Arial; padding:22px;
+}
+.container{max-width:1080px;margin:18px auto}
+.header{
+  display:flex;gap:16px;align-items:center;
+}
+.brand{
+  display:flex;flex-direction:column;
+}
+.brand h1{margin:0;font-size:20px;letter-spacing:0.2px}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.header-actions{margin-left:auto;display:flex;gap:10px;align-items:center}
+.badge{padding:8px 12px;border-radius:12px;font-weight:600}
+.badge.off{background:#2b2d31;color:#d1d6db}
+.badge.on{background:#0fc176;color:#042a11}
+.card{
+  margin-top:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:14px;padding:18px;box-shadow: 0 10px 40px rgba(2,6,23,0.6);backdrop-filter: blur(8px);
+}
+.grid{
+  display:grid;grid-template-columns: 1fr 380px; gap:16px;
+}
+.section-title{font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:10px}
+.input, select, button{background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:#eaf6ff;padding:10px;border-radius:8px}
+.input[type="text"], .input[type="number"]{width:100%}
+.small{font-size:13px;color:var(--muted)}
+.controls{display:flex;gap:8px;align-items:center}
+.btn{
+  padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:#042a2f;
+  box-shadow: 0 6px 18px rgba(34,197,94,0.08); transition: transform .12s ease;
+}
+.btn:hover{transform: translateY(-3px)}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:600}
+.panel{background:rgba(0,0,0,0.28);padding:12px;border-radius:12px}
+#log{height:240px;overflow:auto;padding:12px;border-radius:8px;background:#060708;border:1px solid rgba(255,255,255,0.02);color:#9fd;font-size:13px}
+.preview-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.anim-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.anim-tile{
+  display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  border:1px solid rgba(255,255,255,0.02);cursor:pointer;transition:transform .12s, box-shadow .12s;
+}
+.anim-tile:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(0,0,0,0.45)}
+.anim-name{font-weight:600}
+.color-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.color-pick{display:flex;flex-direction:column;gap:6px}
+.color-swatch{width:44px;height:44px;border-radius:8px;border:1px solid #111;box-shadow:inset 0 2px 6px rgba(0,0,0,0.4);cursor:pointer}
+.color-hex{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#eaf6ff}
+.form-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.switch{display:flex;align-items:center;gap:8px}
+.footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
+.icon{font-size:18px}
+@media (max-width:1000px){
+  .grid{grid-template-columns:1fr}
+  .anim-grid{grid-template-columns:repeat(2,1fr)}
+  .color-row{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="brand">
+      <h1>✨ Friendship Lamp — Ultra Premium</h1>
+      <p class="small">Choose animations, pick standby palette, then Submit to save defaults to lamps</p>
+    </div>
+    <div class="header-actions">
+      <div id="statusBadge" class="badge off">Disconnected</div>
+      <button id="connectBtn" class="btn">🔌 Connect</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <!-- Left -->
+      <div>
+        <div class="panel">
+          <div class="section-title">MQTT & Target</div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="broker" class="input" type="text" value="ws://broker.hivemq.com:8000/mqtt" placeholder="Broker WS URL">
+            <input id="clientId" class="input" placeholder="Client ID (optional)">
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="username" class="input" value="Akshay" placeholder="Username">
+            <input id="password" class="input" value="mylamp" placeholder="Password">
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="topic" class="input" value="friendship/lamp" placeholder="Topic">
+            <select id="target" class="input">
+              <option value="all">Both Lamps</option>
+              <option value="lampA">Lamp A</option>
+              <option value="lampB">Lamp B</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="section-title">Animation (Tap)</div>
+          <div class="small">Click a tile to select default. Use ▶ to preview.</div>
+          <div id="animGrid" class="anim-grid"></div>
+
+          <div class="form-row">
+            <input id="duration" class="input" type="number" value="5000" placeholder="Duration (ms)">
+            <input id="sleep" class="input" type="number" value="0" placeholder="Sleep (minutes)">
+            <input id="patternColor" type="color" style="width:64px;height:44px;border-radius:8px;border:none" value="#ff8800" title="Pattern main color">
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="section-title">Standby</div>
+          <div class="small">Choose Solid or 10-Color Fade palette. Submit to save.</div>
+          <div class="form-row" style="margin-top:8px">
+            <select id="standbyMode" class="input">
+              <option value="solid">Solid Color</option>
+              <option value="fade10">10-Color Fade</option>
+            </select>
+            <div style="flex:1"></div>
+          </div>
+
+          <div id="standbyArea" style="margin-top:10px"></div>
+
+          <div class="form-row" style="margin-top:10px;align-items:center">
+            <label class="small">Brightness</label>
+            <input id="brightness" type="range" min="0" max="100" value="80">
+            <div class="small" id="bval">80%</div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="section-title">Actions</div>
+          <div class="controls" style="margin-top:8px">
+            <button id="submitBtn" class="btn">💾 Submit (Save)</button>
+            <button id="previewBtn" class="ghost">👁 Preview</button>
+            <button id="tapBtn" class="btn">🫱 Send Tap</button>
+            <button id="resetBtn" class="ghost">↺ Reset UI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right -->
+      <div>
+        <div class="panel">
+          <div class="section-title">Preview & Log</div>
+          <div id="log">Ready — connect to broker to begin</div>
+          <div style="margin-top:10px">
+            <div class="small">Last JSON</div>
+            <pre id="lastJson" style="background:#060708;padding:10px;border-radius:8px;color:#bfe;overflow:auto">none</pre>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="section-title">Quick Animations</div>
+          <div class="small">Run instantly (won't save)</div>
+          <div id="quickList" class="preview-grid" style="margin-top:8px"></div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="section-title">Connection</div>
+          <div class="small">Broker: <span id="brokerTxt"></span></div>
+          <div style="margin-top:8px" class="small">Status: <span id="statusTxt">Disconnected</span></div>
+        </div>
+      </div>
+    </div> <!-- grid -->
+    <div class="footer">Lamps will apply saved defaults until changed. Preview sends temporary commands (not saved).</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+/* ====== CONFIG ====== */
+const animations = [
+  {id:'rainbow', name:'Rainbow', emoji:'🌈'},
+  {id:'solid', name:'Solid', emoji:'🔹'},
+  {id:'blink', name:'Blink', emoji:'✨'},
+  {id:'chase', name:'Chase', emoji:'💨'},
+  {id:'wipe', name:'Wipe', emoji:'🖌'},
+  {id:'sparkle', name:'Sparkle', emoji:'✨'},
+  {id:'pulse', name:'Pulse', emoji:'🔵'},
+  {id:'gradient10', name:'10-Color Fade', emoji:'🎨'},
+  {id:'theater', name:'Theater', emoji:'🎭'},
+  {id:'scanner', name:'Scanner', emoji:'🔍'}
+];
+/* ====== DOM ====== */
+const brokerEl = document.getElementById('broker');
+const clientIdEl = document.getElementById('clientId');
+const usernameEl = document.getElementById('username');
+const passwordEl = document.getElementById('password');
+const topicEl = document.getElementById('topic');
+const targetEl = document.getElementById('target');
+const patternColorEl = document.getElementById('patternColor');
+const durationEl = document.getElementById('duration');
+const sleepEl = document.getElementById('sleep');
+const standbyModeEl = document.getElementById('standbyMode');
+const standbyArea = document.getElementById('standbyArea');
+const brightnessEl = document.getElementById('brightness');
+const bval = document.getElementById('bval');
+const animGrid = document.getElementById('animGrid');
+const quickList = document.getElementById('quickList');
+const submitBtn = document.getElementById('submitBtn');
+const previewBtn = document.getElementById('previewBtn');
+const tapBtn = document.getElementById('tapBtn');
+const resetBtn = document.getElementById('resetBtn');
+const connectBtn = document.getElementById('connectBtn');
+const statusBadge = document.getElementById('statusBadge');
+const logEl = document.getElementById('log');
+const lastJson = document.getElementById('lastJson');
+const brokerTxt = document.getElementById('brokerTxt');
+const statusTxt = document.getElementById('statusTxt');
+
+let client = null;
+let isConnected = false;
+let selectedPattern = animations[0].id;
+
+/* ====== UI BUILD ====== */
+function makeAnimGrid(){
+  animGrid.innerHTML = '';
+  animations.forEach(a=>{
+    const tile = document.createElement('div');
+    tile.className = 'anim-tile';
+    tile.innerHTML = `<div style="display:flex;gap:10px;align-items:center">
+        <div style="font-size:20px">${a.emoji}</div>
+        <div>
+          <div class="anim-name">${a.name}</div>
+          <div class="small">id: ${a.id}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="ghost" onclick="previewAnim('${a.id}')">▶</button>
+        <button class="ghost" onclick="setDefault('${a.id}')">★</button>
+      </div>`;
+    tile.onclick = (e)=>{ 
+      // allow button clicks to work separately
+      if (e.target.tagName.toLowerCase() === 'button') return;
+      selectedPattern = a.id;
+      highlightSelection();
+    };
+    animGrid.appendChild(tile);
+  });
+  highlightSelection();
+}
+function highlightSelection(){
+  Array.from(animGrid.children).forEach(c=>{
+    c.style.borderColor='rgba(255,255,255,0.02)';
+    c.style.boxShadow='none';
+  });
+  const idx = animations.findIndex(x=>x.id===selectedPattern);
+  if(idx>=0){ const el = animGrid.children[idx]; el.style.borderColor='rgba(111, 210, 255,0.14)'; el.style.boxShadow='0 12px 30px rgba(45,158,255,0.08)'; }
+}
+
+function makeQuickList(){
+  quickList.innerHTML='';
+  animations.slice(0,6).forEach(a=>{
+    const btn = document.createElement('button');
+    btn.className='btn';
+    btn.style.padding='8px';
+    btn.style.fontWeight=600;
+    btn.textContent = `${a.emoji} ${a.name}`;
+    btn.onclick = ()=>{ previewAnim(a.id) };
+    quickList.appendChild(btn);
+  });
+}
+
+/* ====== Standby pickers (solid or 10) ====== */
+function createColorWidget(initial='#ffb464'){
+  const wrapper = document.createElement('div');
+  wrapper.className='color-pick';
+  const swatch = document.createElement('input');
+  swatch.type='color'; swatch.value = initial; swatch.className='color-swatch';
+  const hex = document.createElement('input'); hex.type='text'; hex.className='color-hex'; hex.value = initial;
+  swatch.oninput = ()=>{ hex.value = swatch.value; updatePreviewSwatch(swatch, swatch.value); };
+  hex.oninput = ()=>{
+    let v = hex.value.trim();
+    if(!v.startsWith('#')) v = '#'+v;
+    if(/^#([0-9a-fA-F]{6})$/.test(v)) { swatch.value = v; hex.value = v; updatePreviewSwatch(swatch, v); }
+  };
+  wrapper.appendChild(swatch); wrapper.appendChild(hex);
+  return wrapper;
+}
+function updatePreviewSwatch(swatch, color){ swatch.style.background = color; }
+function renderStandbyArea(){
+  standbyArea.innerHTML='';
+  if(standbyModeEl.value === 'solid'){
+    const w = createColorWidget('#ffb464');
+    standbyArea.appendChild(w);
+  } else {
+    // 10 grid
+    const grid = document.createElement('div'); grid.className='color-row';
+    for(let i=0;i<10;i++){ grid.appendChild(createColorWidget('#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'))); }
+    standbyArea.appendChild(grid);
+  }
+}
+standbyModeEl.onchange = renderStandbyArea;
+renderStandbyArea();
+
+/* ====== Connectivity & MQTT ====== */
+function log(msg){ const now=new Date().toLocaleTimeString(); logEl.innerHTML = `[${now}] ${msg}\n` + logEl.innerHTML; }
+function setStatus(connected){
+  isConnected=connected;
+  statusBadge.textContent = connected ? 'Connected' : 'Disconnected';
+  statusBadge.className = connected ? 'badge on' : 'badge off';
+  statusTxt.textContent = connected ? 'Connected' : 'Disconnected';
+}
+connectBtn.onclick = ()=>connectMQTT();
+function connectMQTT(){
+  const url = brokerEl.value.trim();
+  brokerTxt.textContent = url;
+  const opts = {
+    username: usernameEl.value.trim(),
+    password: passwordEl.value,
+    reconnectPeriod: 4000,
+    clientId: clientIdEl.value || ('web-'+Math.random().toString(16).substr(2,8))
+  };
+  client = mqtt.connect(url, opts);
+  client.on('connect', ()=>{ setStatus(true); log('MQTT connected'); client.subscribe(topicEl.value); });
+  client.on('close', ()=>{ setStatus(false); log('MQTT closed'); });
+  client.on('error', (e)=>{ log('MQTT error: '+e); });
+  client.on('message', (t,m)=>{ log('[IN] '+ m.toString()); });
+}
+
+/* ====== Build payload and send ====== */
+function collectStandbyColors(){
+  const colors = Array.from(standbyArea.querySelectorAll('input[type=color]')).map(i=>i.value);
+  return colors;
+}
+function getPayload(saveFlag){
+  const pattern = selectedPattern;
+  const colorMain = patternColorEl.value || '#ffffff';
+  const standbyColors = (standbyModeEl.value === 'solid') ? [ (standbyArea.querySelector('input[type=color]')?.value || '#ffffff') ] : collectStandbyColors();
+  const duration = parseInt(durationEl.value) || 5000;
+  const sleepMin = parseFloat(sleepEl.value) || 0;
+  const payload = {
+    user: usernameEl.value || 'web',
+    pattern: pattern,
+    color: colorMain,
+    duration: duration,
+    sleep: Math.round(sleepMin * 60000), // minutes -> ms
+    target: targetEl.value,
+    brightness: parseInt(brightnessEl.value || 80),
+    standbyMode: standbyModeEl.value === 'solid' ? 'solid' : 'fade10',
+    standbyColors: standbyColors,
+    save: !!saveFlag
+  };
+  return payload;
+}
+
+function publishPayload(payload){
+  if(!client || !isConnected){ alert('MQTT not connected'); return; }
+  const json = JSON.stringify(payload);
+  client.publish(topicEl.value, json);
+  log('[OUT] ' + json);
+  lastJson.textContent = json;
+}
+
+/* ====== Buttons ====== */
+submitBtn.onclick = ()=>{
+  const p = getPayload(true);
+  publishPayload(p);
+};
+previewBtn.onclick = ()=>{
+  const p = getPayload(false);
+  publishPayload(p);
+};
+tapBtn.onclick = ()=>{
+  // Send a tap-like command using selected pattern and standby color
+  const p = getPayload(true);
+  // make it look like a tap event: target, pattern, duration small
+  p.duration = p.duration || 5000;
+  publishPayload(p);
+};
+resetBtn.onclick = ()=>{ durationEl.value='5000'; sleepEl.value='0'; patternColorEl.value='#ff8800'; brightnessEl.value='80'; bval.textContent='80%'; standbyModeEl.value='solid'; renderStandbyArea(); selectedPattern = animations[0].id; highlightSelection(); log('UI reset'); };
+
+/* Preview single animation (without saving) */
+function previewAnim(id){
+  selectedPattern = id;
+  highlightSelection();
+  const payload = getPayload(false);
+  publishPayload(payload);
+}
+function setDefault(id){
+  selectedPattern = id;
+  highlightSelection();
+  // save default immediately
+  const payload = getPayload(true);
+  publishPayload(payload);
+}
+
+/* Build anim grid + quick list */
+makeAnimGrid();
+makeQuickList();
+
+/* Bind brightness display */
+brightnessEl.oninput = ()=>{ bval.textContent = brightnessEl.value + '%'; };
+
+/* Update broker display */
+brokerEl.oninput = ()=>{ brokerTxt.textContent = brokerEl.value; };
+
+/* initial UI */
+brokerTxt.textContent = brokerEl.value;
+setStatus(false);
+log('Dashboard ready — build v1.0 (Ultra Premium)');
+</script>
+</body>
+</html>
